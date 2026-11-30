@@ -65,7 +65,8 @@ jobs:
   # Pushes to main only: the commit's checks turn fully green once the new version is live.
   deploy:
     needs: [backend, frontend, agent-skills]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Skipped while the hosted demo is torn down (no GCP_WIF_PROVIDER repository variable).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GCP_WIF_PROVIDER != ''
     permissions:
       contents: read
       id-token: write # keyless sign-in to Google Cloud

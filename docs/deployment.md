@@ -3,6 +3,12 @@
 > Runbook for people and AI agents. **Owner:** Nyi Htut Zaw (lead), Put Thitisawat (helps).
 > Decision record: [ADR 0008](decisions/0008-cloud-run-class-demo.md).
 
+> **Status: torn down on 2026-11-30** after the class presentation. Nothing CRVR runs on
+> Google Cloud and nothing is billed; `crvr.zaw27.com` no longer resolves to the app. CI skips
+> the deploy job while the `GCP_WIF_PROVIDER` repository variable is unset. To bring it back,
+> see [Bring it back](#bring-it-back--or-take-it-down-again). Everything below describes the demo
+> as it ran.
+
 There is **one environment**: a public demo for the class presentation and for the professor to
 test online. It runs as production (Secure cookie, strong JWT secret, no auto-reload) with
 `DEMO_MODE=true`, so the demo accounts and sample data exist — but with a **private** demo
@@ -116,6 +122,16 @@ curl -X POST -H "Authorization: Bearer $(gcloud auth print-access-token)" \
        "spec":{"routeName":"crvr","certificateMode":"AUTOMATIC"}}'
 ```
 
+## Bring it back — or take it down again
+
+- **Down:** `CONFIRM_TEARDOWN=delete-crvr sh infra/gcp/teardown.sh`, then
+  `gh variable delete GCP_WIF_PROVIDER && gh variable delete GCP_DEPLOYER_SA`. Deletes the
+  database (demo data only), service, job, images, evidence bucket, secrets, schedule, domain
+  mapping, service accounts, keyless sign-in and budget; other resources in the project are kept.
+- **Up (~15 min):** recreate the OpenRouter secret by hand (see bootstrap.sh), run
+  `sh infra/gcp/bootstrap.sh`, set the two repository variables it prints, run Actions →
+  **Deploy**, then recreate the domain mapping (above). The Namecheap CNAME can stay.
+
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -151,3 +167,10 @@ curl -X POST -H "Authorization: Bearer $(gcloud auth print-access-token)" \
   workflow 3 minutes later, so "green" looked like "deployed" when it was not. The deploy is now
   the last job of CI (`deploy.yml` became a reusable workflow, still runnable by hand), and CI on
   `main` queues instead of cancelling so a rollout is never interrupted.
+
+### 2026-11-30 · chore/teardown-cloud-demo
+- Presentation done: Zaw asked to take the demo down. Ran `infra/gcp/teardown.sh` (new) on
+  `zaw-personal-project`; verified no CRVR service, job, database, bucket, image repository,
+  secret, schedule or service account remains, and both URLs return 404. The project's unrelated
+  resources were left alone. Removed the two repository variables; the CI deploy job now skips
+  when they are missing.
